@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanku Share</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b141a;
+            --card-bg: #111b21;
+            --box-bg: #202c33;
+            --primary: #00a884;
+            --primary-hover: #06cf9c;
+            --text-color: #e9edef;
+            --accent-text: #53bdeb;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 15px;
+        }
+        .app-container {
+            background-color: var(--card-bg); width: 100%; max-width: 420px;
+            border-radius: 15px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid #222e35;
+        }
+        .header { text-align: center; margin-bottom: 15px; }
+        .logo { font-size: 40px; margin-bottom: 5px; }
+        h2 { color: var(--primary); margin: 0; }
+        .version-badge {
+            font-size: 11px; background: #2a3942; color: #8696a0;
+            padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 4px;
+        }
+        .notice-banner {
+            background-color: #2a3942; border-left: 4px solid var(--primary);
+            padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 15px;
+            display: none;
+        }
+        .box { background-color: var(--box-bg); padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        .id-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+        .id-display { font-size: 18px; font-weight: bold; color: var(--accent-text); }
+        .copy-btn { width: auto; padding: 6px 12px; font-size: 13px; background: #2a3942; color: white; border: 1px solid #374045; }
+        input[type="text"], input[type="file"] {
+            width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 10px;
+            border-radius: 8px; border: 1px solid #374045; background-color: #2a3942; color: white; box-sizing: border-box;
+        }
+        button {
+            width: 100%; padding: 12px; background-color: var(--primary); color: #111b21;
+            font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer;
+        }
+        #status { text-align: center; font-size: 14px; color: #8696a0; margin-bottom: 15px; }
+        .file-item {
+            background-color: #005c4b; padding: 10px; border-radius: 8px; margin-top: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .file-item a { color: var(--accent-text); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo">🚀</div>
+        <h2>Thanku Share</h2>
+        <span class="version-badge">v1.2</span>
+    </div>
+    <div class="notice-banner">📢 </div>
+    <div id="status">Network se jud raha hai...</div>
+    <div class="box">
+        <small>Aapki Device ID (Ise dost ko bhejein):</small>
+        <div class="id-row">
+            <div class="id-display" id="my-id">Generating...</div>
+            <button class="copy-btn" onclick="copyId()">Copy</button>
+        </div>
+    </div>
+    <div class="box">
+        <small>Dost ki Device ID daalein:</small>
+        <input type="text" id="peer-id-input" placeholder="Jaise: share-1234">
+        <button onclick="connectToPeer()">Connect Karein</button>
+    </div>
+    <div class="box" id="transfer-box" style="display: none;">
+        <small>File chunein aur bhejein:</small>
+        <input type="file" id="file-input">
+        <button onclick="sendFile()">File Bhejein 🚀</button>
+    </div>
+    <div class="box" style="display: block;">
+        <small>Aayi hui Files (Received):</small>
+        <div id="received-files"></div>
+    </div>
+</div>
+<script>
+    const peerConfig = {
+        config: {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+            ]
+        }
+    };
+    const shortId = Math.floor(1000 + Math.random() * 9000).toString();
+    const peer = new Peer('share-' + shortId, peerConfig);
+    let conn = null;
+    peer.on('open', (id) => {
+        document.getElementById('my-id').innerText = id;
+        document.getElementById('status').innerText = "Online - Ready to connect!";
+        document.getElementById('status').style.color = "#00a884";
+    });
+    peer.on('connection', (c) => { conn = c; setupConnection(); });
+    function copyId() {
+        navigator.clipboard.writeText(document.getElementById('my-id').innerText);
+        alert("ID Copy ho gayi!");
+    }
+    function connectToPeer() {
+        const pid = document.getElementById('peer-id-input').value.trim();
+        if (!pid) return alert("ID daalein!");
+        document.getElementById('status').innerText = "Connect ho raha hai...";
+        conn = peer.connect(pid, { reliable: true });
+        setupConnection();
+    }
+    function setupConnection() {
+        conn.on('open', () => {
+            document.getElementById('status').innerText = "Connected! ✅";
+            document.getElementById('transfer-box').style.display = "block";
+        });
+        conn.on('data', (data) => {
+            if (data.file) {
+                const url = URL.createObjectURL(new Blob([data.file], { type: data.fileType }));
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = '<span>📄 ' + data.fileName + '</span><a href="' + url + '" download="' + data.fileName + '">Download</a>';
+                document.getElementById('received-files').appendChild(item);
+            }
+        });
+    }
+    function sendFile() {
+        const file = document.getElementById('file-input').files[0];
+        if (!file || !conn) return alert("File chunein!");
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            conn.send({ file: e.target.result, fileName: file.name, fileType: file.type });
+            document.getElementById('status').innerText = "File bhej di gayi! ✅";
+        };
+        reader.readAsArrayBuffer(file);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner Admin Panel - Direct Share</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #090e11; color: #e9edef; margin: 0; padding: 0; }
+        
+        #login-screen {
+            display: flex; justify-content: center; align-items: center; height: 100vh; padding: 20px;
+        }
+        .login-box {
+            background: #111b21; padding: 30px; border-radius: 15px; width: 100%; max-width: 360px;
+            border: 1px solid #222e35; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .login-box h2 { color: #00a884; margin-top: 0; }
+        .login-box input {
+            width: 100%; padding: 12px; margin: 15px 0; border-radius: 8px; border: 1px solid #374045;
+            background: #202c33; color: white; font-size: 16px; text-align: center; letter-spacing: 3px;
+        }
+        
+        #admin-dashboard { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center; background: #111b21;
+            padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #222e35;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .top-bar h2 { margin: 0; color: #00a884; font-size: 20px; }
+        .grid-layout {
+            display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px;
+        }
+        @media (max-width: 850px) { .grid-layout { grid-template-columns: 1fr; } }
+        
+        .panel {
+            background: #111b21; padding: 20px; border-radius: 12px; border: 1px solid #222e35;
+        }
+        .tabs { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #222e35; padding-bottom: 10px; }
+        .tab-btn {
+            background: #202c33; color: #8696a0; border: none; padding: 8px 15px; border-radius: 6px;
+            cursor: pointer; font-weight: bold;
+        }
+        .tab-btn.active { background: #00a884; color: #111b21; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; color: #8696a0; margin-bottom: 5px; }
+        .form-group input[type="text"], .form-group input[type="color"], textarea {
+            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374045;
+            background: #202c33; color: white; font-size: 14px;
+        }
+        textarea {
+            height: 360px; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.4;
+            white-space: pre; overflow-x: auto;
+        }
+        .btn {
+            padding: 12px 18px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;
+            font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: #00a884; color: #111b21; }
+        .btn-primary:hover { background: #06cf9c; }
+        .btn-secondary { background: #2a3942; color: #e9edef; border: 1px solid #374045; }
+        .btn-blue { background: #53bdeb; color: #111b21; }
+        
+        .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+        
+        .phone-frame {
+            width: 340px; height: 600px; border: 10px solid #2a3942; border-radius: 30px;
+            margin: 0 auto; overflow: hidden; background: #0b141a; box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+        .status-msg {
+            background: #005c4b; color: white; padding: 10px; border-radius: 8px; margin-top: 10px;
+            display: none; font-size: 13px; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2>🔐 Owner Admin Access</h2>
+        <p style="color: #8696a0; font-size: 14px;">App ko control aur edit karne ke liye password daalein</p>
+        <input type="password" id="admin-pass" placeholder="••••••" onkeypress="if(event.key==='Enter') checkPass()">
+        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="checkPass()">Login Karein</button>
+        <p id="login-error" style="color: #ff6b6b; font-size: 13px; display: none; margin-top: 10px;">Galat Password! Phir se koshish karein.</p>
+    </div>
+</div>
+
+<div id="admin-dashboard">
+    <div class="top-bar">
+        <div>
+            <h2>🛠️ Direct Share - Owner Control Panel</h2>
+            <small style="color: #8696a0;">Current Live Version: <strong id="current-ver" style="color: #53bdeb;">v1.2</strong></small>
+        </div>
+        <div>
+            <a href="index-v2.html" target="_blank" class="btn btn-secondary" style="text-decoration: none;">User App Kholein ↗</a>
+        </div>
+    </div>
+
+    <div class="grid-layout">
+        <div class="panel">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('visual', this)">🎨 Aasan Settings (Naam/Color)</button>
+                <button class="tab-btn" onclick="switchTab('code', this)">💻 Full HTML Code Editor</button>
+            </div>
+
+            <div id="tab-visual">
+                <div class="form-group">
+                    <label>App ka Naam (Title):</label>
+                    <input type="text" id="cfg-title" value="Direct File Share">
+                </div>
+                <div class="form-group">
+                    <label>App Logo (Emoji ya Text):</label>
+                    <input type="text" id="cfg-logo" value="🚀">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Button & Theme Color:</label>
+                        <input type="color" id="cfg-primary" value="#00a884" style="height: 42px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Background Color:</label>
+                        <input type="color" id="cfg-bg" value="#0b141a" style="height: 42px;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Users ke Liye Notice / Announcement (Khali chhodein agar nahi dikhana):</label>
+                    <input type="text" id="cfg-notice" placeholder="Jaise: Naya version aa gaya hai! Ab 10GB tak file bhejein.">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="cfg-received" checked> Received Files Box Dikhayein
+                    </label>
+                </div>
+            </div>
+
+            <div id="tab-code" style="display: none;">
+                <div class="form-group">
+                    <label>User App (index.html) ka Poora Code (Yahan edit karke naye features jodein):</label>
+                    <textarea id="full-code-editor"></textarea>
+                </div>
+                <button class="btn btn-secondary" onclick="resetDefaultCode()">↺ Default Code Wapas Layein</button>
+            </div>
+
+            <div class="action-bar">
+                <button class="btn btn-blue" onclick="updatePreview()">👁️ Preview Dekhein</button>
+                <button class="btn btn-primary" onclick="publishNewVersion()">🚀 Publish New Version</button>
+                <button class="btn btn-secondary" onclick="downloadUpdatedHtml()">⬇️ Updated index.html Download Karein</button>
+            </div>
+            <div class="status-msg" id="status-msg"></div>
+        </div>
+
+        <div class="panel" style="text-align: center;">
+            <h3 style="margin-top: 0; color: #53bdeb;">📱 Live Update Preview</h3>
+            <p style="font-size: 12px; color: #8696a0; margin-bottom: 15px;">Update karne se pehle dekhein ki app kaisa dikhega</p>
+            <div class="phone-frame">
+                <iframe id="preview-frame"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const OWNER_PASS = "112233";
+    let currentVersion = parseFloat(localStorage.getItem('app_version_num') || "1.2");
+
+    const defaultUserCode = `<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{TITLE}}</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"><\/script>
+    <style>
+        :root {
+            --bg-color: {{BG_COLOR}};
+            --card-bg: #111b21;
+            --box-bg: #202c33;
+            --primary: {{PRIMARY_COLOR}};
+            --primary-hover: #06cf9c;
+            --text-color: #e9edef;
+            --accent-text: #53bdeb;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 15px;
+        }
+        .app-container {
+            background-color: var(--card-bg); width: 100%; max-width: 420px;
+            border-radius: 15px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid #222e35;
+        }
+        .header { text-align: center; margin-bottom: 15px; }
+        .logo { font-size: 40px; margin-bottom: 5px; }
+        h2 { color: var(--primary); margin: 0; }
+        .version-badge {
+            font-size: 11px; background: #2a3942; color: #8696a0;
+            padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 4px;
+        }
+        .notice-banner {
+            background-color: #2a3942; border-left: 4px solid var(--primary);
+            padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 15px;
+            display: {{NOTICE_DISPLAY}};
+        }
+        .box { background-color: var(--box-bg); padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        .id-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+        .id-display { font-size: 18px; font-weight: bold; color: var(--accent-text); }
+        .copy-btn { width: auto; padding: 6px 12px; font-size: 13px; background: #2a3942; color: white; border: 1px solid #374045; }
+        input[type="text"], input[type="file"] {
+            width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 10px;
+            border-radius: 8px; border: 1px solid #374045; background-color: #2a3942; color: white; box-sizing: border-box;
+        }
+        button {
+            width: 100%; padding: 12px; background-color: var(--primary); color: #111b21;
+            font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer;
+        }
+        #status { text-align: center; font-size: 14px; color: #8696a0; margin-bottom: 15px; }
+        .file-item {
+            background-color: #005c4b; padding: 10px; border-radius: 8px; margin-top: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .file-item a { color: var(--accent-text); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo">{{LOGO}}</div>
+        <h2>{{TITLE}}</h2>
+        <span class="version-badge">v{{VERSION}}</span>
+    </div>
+    <div class="notice-banner">📢 {{NOTICE}}</div>
+    <div id="status">Network se jud raha hai...</div>
+    <div class="box">
+        <small>Aapki Device ID (Ise dost ko bhejein):</small>
+        <div class="id-row">
+            <div class="id-display" id="my-id">Generating...</div>
+            <button class="copy-btn" onclick="copyId()">Copy</button>
+        </div>
+    </div>
+    <div class="box">
+        <small>Dost ki Device ID daalein:</small>
+        <input type="text" id="peer-id-input" placeholder="Jaise: share-1234">
+        <button onclick="connectToPeer()">Connect Karein</button>
+    </div>
+    <div class="box" id="transfer-box" style="display: none;">
+        <small>File chunein aur bhejein:</small>
+        <input type="file" id="file-input">
+        <button onclick="sendFile()">File Bhejein 🚀</button>
+    </div>
+    <div class="box" style="display: {{RECEIVED_DISPLAY}};">
+        <small>Aayi hui Files (Received):</small>
+        <div id="received-files"></div>
+    </div>
+</div>
+<script>
+    const peerConfig = {
+        config: {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+            ]
+        }
+    };
+    const shortId = Math.floor(1000 + Math.random() * 9000).toString();
+    const peer = new Peer('share-' + shortId, peerConfig);
+    let conn = null;
+    peer.on('open', (id) => {
+        document.getElementById('my-id').innerText = id;
+        document.getElementById('status').innerText = "Online - Ready to connect!";
+        document.getElementById('status').style.color = "#00a884";
+    });
+    peer.on('connection', (c) => { conn = c; setupConnection(); });
+    function copyId() {
+        navigator.clipboard.writeText(document.getElementById('my-id').innerText);
+        alert("ID Copy ho gayi!");
+    }
+    function connectToPeer() {
+        const pid = document.getElementById('peer-id-input').value.trim();
+        if (!pid) return alert("ID daalein!");
+        document.getElementById('status').innerText = "Connect ho raha hai...";
+        conn = peer.connect(pid, { reliable: true });
+        setupConnection();
+    }
+    function setupConnection() {
+        conn.on('open', () => {
+            document.getElementById('status').innerText = "Connected! ✅";
+            document.getElementById('transfer-box').style.display = "block";
+        });
+        conn.on('data', (data) => {
+            if (data.file) {
+                const url = URL.createObjectURL(new Blob([data.file], { type: data.fileType }));
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = '<span>📄 ' + data.fileName + '</span><a href="' + url + '" download="' + data.fileName + '">Download</a>';
+                document.getElementById('received-files').appendChild(item);
+            }
+        });
+    }
+    function sendFile() {
+        const file = document.getElementById('file-input').files[0];
+        if (!file || !conn) return alert("File chunein!");
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            conn.send({ file: e.target.result, fileName: file.name, fileType: file.type });
+            document.getElementById('status').innerText = "File bhej di gayi! ✅";
+        };
+        reader.readAsArrayBuffer(file);
+    }
+<\/script>
+</body>
+</html>`;
+
+    function checkPass() {
+        const val = document.getElementById('admin-pass').value;
+        if (val === OWNER_PASS) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('admin-dashboard').style.display = 'block';
+            initAdmin();
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    let activeTab = 'visual';
+    function switchTab(tab, btn) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-visual').style.display = tab === 'visual' ? 'block' : 'none';
+        document.getElementById('tab-code').style.display = tab === 'code' ? 'block' : 'none';
+        if (tab === 'code') {
+            document.getElementById('full-code-editor').value = buildHtmlFromVisual();
+        }
+    }
+
+    function initAdmin() {
+        document.getElementById('current-ver').innerText = 'v' + currentVersion.toFixed(1);
+        const savedCfg = JSON.parse(localStorage.getItem('app_admin_config') || '{}');
+        if (savedCfg.title) document.getElementById('cfg-title').value = savedCfg.title;
+        if (savedCfg.logo) document.getElementById('cfg-logo').value = savedCfg.logo;
+        if (savedCfg.primaryColor) document.getElementById('cfg-primary').value = savedCfg.primaryColor;
+        if (savedCfg.bgColor) document.getElementById('cfg-bg').value = savedCfg.bgColor;
+        if (savedCfg.notice) document.getElementById('cfg-notice').value = savedCfg.notice;
+        if (savedCfg.showReceived !== undefined) document.getElementById('cfg-received').checked = savedCfg.showReceived;
+        
+        document.getElementById('full-code-editor').value = localStorage.getItem('custom_user_html') || buildHtmlFromVisual();
+        updatePreview();
+    }
+
+    function buildHtmlFromVisual(ver = currentVersion.toFixed(1)) {
+        const title = document.getElementById('cfg-title').value;
+        const logo = document.getElementById('cfg-logo').value;
+        const primary = document.getElementById('cfg-primary').value;
+        const bg = document.getElementById('cfg-bg').value;
+        const notice = document.getElementById('cfg-notice').value;
+        const showRec = document.getElementById('cfg-received').checked;
+
+        return defaultUserCode
+            .replace(/{{TITLE}}/g, title)
+            .replace(/{{LOGO}}/g, logo)
+            .replace(/{{PRIMARY_COLOR}}/g, primary)
+            .replace(/{{BG_COLOR}}/g, bg)
+            .replace(/{{VERSION}}/g, ver)
+            .replace(/{{NOTICE}}/g, notice)
+            .replace(/{{NOTICE_DISPLAY}}/g, notice.trim() ? 'block' : 'none')
+            .replace(/{{RECEIVED_DISPLAY}}/g, showRec ? 'block' : 'none');
+    }
+
+    function getFinalCode(ver = currentVersion.toFixed(1)) {
+        if (activeTab === 'code') {
+            return document.getElementById('full-code-editor').value;
+        }
+        return buildHtmlFromVisual(ver);
+    }
+
+    function updatePreview() {
+        const html = getFinalCode();
+        const iframe = document.getElementById('preview-frame');
+        iframe.srcdoc = html;
+        showStatus("👁️ Preview update ho gaya! Right side mein dekhein.");
+    }
+
+    function publishNewVersion() {
+        currentVersion = Math.round((currentVersion + 0.1) * 10) / 10;
+        const verStr = currentVersion.toFixed(1);
+        
+        const cfg = {
+            title: document.getElementById('cfg-title').value,
+            logo: document.getElementById('cfg-logo').value,
+            primaryColor: document.getElementById('cfg-primary').value,
+            bgColor: document.getElementById('cfg-bg').value,
+            notice: document.getElementById('cfg-notice').value,
+            showReceived: document.getElementById('cfg-received').checked,
+            version: verStr
+        };
+
+        localStorage.setItem('app_version_num', verStr);
+        localStorage.setItem('app_admin_config', JSON.stringify(cfg));
+        
+        const finalHtml = getFinalCode(verStr);
+        localStorage.setItem('custom_user_html', finalHtml);
+        document.getElementById('full-code-editor').value = finalHtml;
+        document.getElementById('current-ver').innerText = 'v' + verStr;
+        
+        updatePreview();
+        showStatus("🚀 New Version v" + verStr + " Publish ho gaya! User app refresh karte hi update ho jayega.");
+    }
+
+    function downloadUpdatedHtml() {
+        const html = getFinalCode();
+        const blob = new Blob([html], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        showStatus("⬇️ Nayi index.html file download ho gayi! Ab aap ise GitHub par upload kar sakte hain.");
+    }
+
+    function resetDefaultCode() {
+        localStorage.removeItem('custom_user_html');
+        document.getElementById('full-code-editor').value = buildHtmlFromVisual();
+        updatePreview();
+        showStatus("↺ Default code wapas aa gaya hai.");
+    }
+
+    function showStatus(msg) {
+        const el = document.getElementById('status-msg');
+        el.innerText = msg;
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+</script>
+</body>
+</html>
